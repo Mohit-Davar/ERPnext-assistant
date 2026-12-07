@@ -1,0 +1,57 @@
+# Production: docker compose up -d
+# Development: docker compose -f docker-compose.yml -f compose.dev.yml up
+x-app: &app
+  build: { context: ., target: prod }
+  image: erpnext-ai-consultant:latest
+  env_file: .env
+  environment:
+    DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:-postgres}@db:5432/erpnext_docs
+
+services:
+  db:
+    image: pgvector/pgvector:pg18
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: erpnext_docs
+    # Postgres 18 images keep data under /var/lib/postgresql/<version>/.
+    volumes: [pgdata:/var/lib/postgresql]
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d erpnext_docs']
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+  # Runs pending migrations, then exits. mcp waits for it.
+  migrate:
+    <<: *app
+    command: ['migrate']
+    depends_on: { db: { condition: service_healthy } }
+    restart: 'no'
+
+  # MCP server: http://localhost:8080/mcp
+  mcp:
+    <<: *app
+    ports: ['${PORT:-8080}:8080']
+    environment:
+      DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:-postgres}@db:5432/erpnext_docs
+      HOST: 0.0.0.0
+      PORT: 8080
+    depends_on:
+      db: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    restart: unless-stopped
+
+  # One-shot docs fetch + index: docker compose run --rm ingest
+  ingest:
+    <<: *app
+    profiles: [tools]
+    volumes: ['${DOCS_DIR:-./docs}:/app/docs']
+    environment:
+      DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:-postgres}@db:5432/erpnext_docs
+      DOCS_DIR: /app/docs
+    command: ['ingest', '--fetch']
+    depends_on: { db: { condition: service_healthy } }
+
+volumes:
+  pgdata:

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "erpnext-docs": {
+      "type": "http",
+      "url": "http://localhost:8090/mcp"
+    }
+  }
+}

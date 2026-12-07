@@ -1,42 +1,58 @@
 {
-  "name": "erpnext",
-  "version": "1.0.0",
-  "module": "src/tui/index.tsx",
+  "name": "erpnext-docs-mcp",
+  "version": "2.0.0",
+  "description": "ERPNext & Frappe documentation RAG over Postgres (pgvector) exposed as an MCP server",
   "type": "module",
   "private": true,
+  "license": "UNLICENSED",
   "engines": {
-    "node": ">=22.5.0"
+    "node": ">=22"
   },
   "bin": {
-    "erpnext": "./src/tui/index.tsx"
+    "erpnext-docs": "dist/cli.js"
   },
+  "files": [
+    "dist"
+  ],
   "scripts": {
-    "dev": "tsx src/tui/index.tsx",
-    "build": "tsc --noEmit",
-    "lint": "tsc --noEmit",
-    "start": "tsx src/tui/index.tsx",
-    "tui": "tsx src/tui/index.tsx",
-    "scrape": "tsx scrapper.ts",
+    "dev": "tsx src/cli.ts",
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test \"src/**/*.test.ts\"",
+    "db:up": "docker compose up -d db",
+    "migrate": "tsx src/cli.ts migrate",
+    "fetch-docs": "tsx src/cli.ts fetch-docs",
+    "ingest": "tsx src/cli.ts ingest",
+    "search": "tsx src/cli.ts search",
+    "serve": "tsx src/cli.ts serve",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "commander": "^15.1.0",
+    "github-slugger": "^2.0.0",
+    "gpt-tokenizer": "^4.1.2",
+    "gray-matter": "^4.0.3",
+    "mdast-util-from-markdown": "^2.1.0",
+    "mdast-util-gfm": "^3.1.0",
+    "mdast-util-to-markdown": "^2.2.3",
+    "mdast-util-to-string": "^4.0.0",
+    "micromark-extension-gfm": "^3.0.0",
+    "openai": "^7.27.0",
+    "p-limit": "^7.3.3",
+    "pg": "^8.13.1",
+    "unist-util-visit": "^5.2.0",
+    "zod": "^4.6.7"
+  },
   "devDependencies": {
     "@ianvs/prettier-plugin-sort-imports": "^4.7.1",
-    "@types/bun": "latest",
+    "@types/mdast": "^4.0.4",
     "@types/node": "^22.0.0",
-    "@types/react": "^19.3.0",
-    "@types/react-dom": "^19.3.0",
+    "@types/pg": "^8.11.11",
     "prettier": "^3.9.9",
-    "typescript": "^5.8.0"
-  },
-  "dependencies": {
-    "ink": "^7.1.1",
-    "ink-spinner": "^5.0.0",
-    "ink-text-input": "^6.0.0",
-    "lucide-react": "^1.51.0",
-    "openai": "^7.27.0",
-    "react": "^19.3.0",
-    "react-dom": "^19.3.0",
+    "tsup": "^9.0.0",
+    "typescript": "^5.8.0",
     "tsx": "^4.23.15"
   }
 }

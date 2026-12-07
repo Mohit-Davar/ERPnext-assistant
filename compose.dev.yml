@@ -1,0 +1,29 @@
+# Development override: live reload, DB reachable from the host on localhost:5433.
+#   docker compose -f docker-compose.yml -f compose.dev.yml up
+x-dev: &dev
+  build: { context: ., target: dev }
+  image: erpnext-ai-consultant:dev
+  volumes: ['./src:/app/src', '${DOCS_DIR:-./docs}:/app/docs']
+  entrypoint: ['node_modules/.bin/tsx', 'src/cli.ts']
+
+services:
+  db:
+    ports: ['5433:5432']
+
+  migrate:
+    <<: *dev
+
+  mcp:
+    <<: *dev
+    entrypoint: ['node_modules/.bin/tsx', 'watch', 'src/cli.ts']
+    command: ['serve']
+    environment:
+      DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:-postgres}@db:5432/erpnext_docs
+      HOST: 0.0.0.0
+      PORT: 8080
+      # Binding 0.0.0.0 needs a key; dev default is "dev" (send "Authorization: Bearer dev").
+      MCP_API_KEYS: ${MCP_API_KEYS:-dev}
+      LOG_LEVEL: debug
+
+  ingest:
+    <<: *dev
