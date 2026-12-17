@@ -90,7 +90,7 @@ Job work  Subcontracting Order -> Jhilmil -> Subcontracting Receipt -> Inspectio
   - dimensional, visual and document checks;
   - certificate numbers;
   - inspector and date.
-- **Test parameters** come from a template per item, with required and actual values.
+- **Test parameters** come from a template per item. Each check is Numeric (min and/or max), Boolean (Yes/No with the answer that passes) or Text (written result, inspector decides).
 - **Results:**
   - part of a delivery can be accepted and the rest rejected;
   - possible results are Accepted, Rejected, On Hold, and Accepted with Deviation (issuable with a note).
@@ -200,8 +200,32 @@ Job work  Subcontracting Order -> Jhilmil -> Subcontracting Receipt -> Inspectio
 - **Valuation:** FIFO.
 - **Minimum and maximum stock:** Safety Stock is the minimum, plus a Maximum Stock Level. A Material Issue that takes total store stock below the minimum is blocked. Only store bins count. Receiving, Quarantine, Rejected, Scrap, Work In Progress, Finished Goods and the job-work stores are marked *Exclude from Minimum Stock Check*. The Stores In-charge can allow it by ticking *Issue Below Minimum Stock* with a reason.
 - **Critical Item:** a tick box. It requires Has Serial No.
+- **Item Master sheet** asks 13 columns: code, name, group, unit, material, HSN, lead time, reorder level, minimum, maximum, default supplier, default bin, critical. Not asked: grade, standard and make (recorded on the heat at receipt), Imported (known from the supplier's country), reorder quantity (Maximum minus Reorder level), purchase unit and suppliers 2 and 3 (added in ERPNext when needed).
+- **BOM sheet** asks product, component, quantity for 1 product, alternative item and revision. Approver and date are recorded when the BOM is approved in ERPNext; operations and scrap are added there too.
+- **Master data template:** the Google Sheet is the master copy, and the local Excel is exported from it. On each sheet, row 6 is a grey example row: protected, not imported, and kept out of the pick lists. Data starts at row 7.
+- **Project Stages sheet** asks stage name, department, owner and typical duration. Stage number comes from the row order; alert delay is filled in as 1 day. Stages run in order with equal weight, and closing a stage needs no approval.
+- **Projects sheet:** Status is filled in as Open (change to On Hold if paused). General / Overhead is not listed; it already exists.
+- **Suppliers and Customers sheets:** type (Material / Company), country (India), PAN (from the GSTIN) and currency (INR for India) are filled in automatically and can be changed.
+- **Assets sheet:** Category is a list; Needs Calibration is filled in (Yes for Measuring Instruments); Warranty / AMC end date added.
+- **Item categories:** Raw Material, Consumables, Spare Parts, Tools & Equipment, Sub Assemblies, Finished Goods, Services. Stores & Spares was split into Consumables and Spare Parts, following the cleaned item list.
+- **Item groups and items:** 87 item groups and 2,372 items (20 exact duplicate names merged), loaded from *ERP Item Master Cleaned.xlsx*. Groups combine material and form (for example SS316 Pipes, CS Flanges, MS Fittings); each group sits under one category. Seven groups used under more than one class (Compressors, Insulation Materials, Electrical Items, Welding Accessories, Heat Exchangers & Cooling Equipment, Storage Tanks & Vessels, Process Skids & Systems) take the class most of their items have. All 2,372 items were imported into ERPNext on 12-Dec-2026 (codes ITM-00001 to ITM-02372, not in sheet order), with 1,852 item inspection templates made from the group defaults, named "<item name> - <item group>".
+- **Group QC defaults and HSN (draft, to be confirmed):** filled from normal practice for an ASME gas-plant maker. Pressure-retaining metal (pipes, fittings, flanges, plates, bars, valves, fasteners, strainers, thermowells) is Batch (heat no.) with inspection, MTC and grade; instruments and machines are Serial with inspection and a calibration or test certificate; general items (cable glands, trays, tools, PPE, packing, spares) are count only with no checks. HSN filled per item (8 digits) from group plus item-name keywords; every code exists in the site's GST HSN list. The accountant should confirm HSN before the import.
+- **Item code:** items are numbered by naming series ITM-.##### (ITM-00001 ...), so Item code stays blank in the sheet. Item links show the item name, not the code ("Show Title in Link Fields" on Item); search by code still works. Stores & Spares and the old generic groups were removed from ERPNext; Services > Job Work stays.
+- **Units:** Nos, Meter, Kg, Litre, Roll, Sheet, Set, Bag, Pair (Mtr in the cleaned list is Meter). Names match ERPNext's standard UOMs; Roll, Sheet and Bag are not standard and are created before the item import. The dropdown also offers Tonne, Square Meter, Box, Packet and Cylinder.
+- **Open lists** (units, materials, departments, item categories, supplier types, currencies, asset categories) can be extended from the dropdown's pencil. Fixed lists (Yes/No, tracking, check type, stage, status, roles) can't.
+- **Job Work sheet** asks vendor, process, material sent and usual return days (optional). Every job work return is inspected, so the sheet no longer asks.
 - **Long Lead Item:** ticked automatically when Lead Time is over 30 days.
-- **Inspection templates:** 5 templates exist for pipes and tubes, plates, bars, flanges and fittings. 12 of the 64 inspection items use one.
+- **Inspection templates:** 18 group default templates (Pipes & Tubes, Fittings, Flanges, Plates & Sheets, Bars & Sections, Valves, Safety Valves, Strainers, Fasteners, Gaskets & Seals, Instruments, Electrical Equipment, Machinery, Flexible Hoses, Welding Consumables, General Material, Lifting & Measuring Tools: all Incoming; Fabrication: In-process & Final). They cover 61 groups inspected on receipt plus 3 groups SSGL makes (tanks, skids, columns). Checks are listed on the QC Parameters sheet. Cables and industrial gases are not inspected (gases still need the purity certificate).
+- **Item templates (item-wise, group default):** rules stay per item. On import each item takes its group's values and is given its group template; the *Item - Before Validate* server script then makes the item's own copy, "<item name> - <item group>", and links it (any other template given to an item is copied the same way). QC edits an item's copy without touching the group default; the "Apply to all items in group" button on a template (Quality Manager) copies its checks to every item template in that item's group. Item QC Rules sheet shows the template name per item. An item with Inspection on Receipt still cannot be saved without a template.
+- **Template name:** creating a new Quality Inspection Template from the Item form pre-fills its name as "<item name> - <item group>" (item code if the name is empty). Done by a Client Script on Item.
+- **Template → Item link:** each item template has a read-only custom field **Item** (Link to Item) pointing to the item it belongs to; set on all existing item templates and by Item - Before Validate for new copies. Group default templates have it empty. The "Apply to all items in group" button shows only on templates with Item set, and only for Quality Manager / System Manager.
+- **Pass Criteria column:** template and reading tables show Parameter | Check Type | Pass Criteria (+ Status on readings). Pass Criteria is read-only, filled on save from Check Type ("Answer must be Yes", "10 to 20", or the text rule). Answer, readings, Min/Max and text value are entered by opening the row (pencil). Live in the browser: Pass Criteria updates while editing a template (Client Script "Quality Inspection Template - Live Pass Criteria"); reading Status updates as Answer/readings are typed (Client Script "Quality Inspection - Live Status"; Text stays manual). Numbers shown as "10 to 20".
+- **Template data sheet:** the QC Parameters sheet collects item, stage, check, check type (Numeric / Boolean / Text), min, max and correct answer. Unit goes in the check name. Assets (calibration frequency) and Job Work (charged per) lost one optional column each.
+- **Check types:** each template row has a Check Type.
+  - Numeric: min only, max only, both or none. Readings 1-10; any reading outside the limits rejects the row automatically.
+  - Boolean: Correct Answer to Pass (Yes or No), e.g. Has shine = Yes, Has rust = No. The inspector picks Yes/No in Answer; the row is accepted or rejected automatically.
+  - Text: e.g. Colour. The inspector writes the result and must pick Accepted or Rejected; submit is refused until they do.
+  - Each row shows only the fields of its type. All rows are stored as ERPNext formula rows with manual inspection, so ERPNext's own rules (empty max = 0, acceptance value required) do not interfere; the scripts *Quality Inspection Template - Check Types* and *Quality Inspection - Prefill from Receipt* decide the result. Old templates are read by type on use: Numeric tick = Numeric, value Yes/No = Boolean, anything else (e.g. "Within tolerance") = Text.
 
 ## Receiving
 1. **Gate Entry:**
@@ -225,6 +249,9 @@ Job work  Subcontracting Order -> Jhilmil -> Subcontracting Receipt -> Inspectio
    - on submit, rejected stock goes to Rejected and accepted stock goes to its bin;
    - if the item has no bin, the accepted stock waits for Create → Inspection Release.
    - Create → Quality Inspection on the receipt opens a pre-filled inspection for a line, and asks which line if there are several.
+   - on save, a new inspection fills the batch (heat), the receipt line link and the item's template and checks. Sample Size is set from the readings entered. Min, Max and the expected value are read-only. Quantities are left to the inspector; if both are empty, submit fills them from the Status.
+   - submit is refused while any check is unanswered (the message names the row), and when a check failed but Status is Accepted with Rejected Qty 0 (enter the rejected quantity, or choose Accepted with Deviation or Rejected).
+   - with several QC lines, Create > Quality Inspection offers "All lines", which makes a draft inspection for every line that has none.
 5. **Return:** Create → Return Rejected to Supplier.
 
 **Receiving Status:** the receipt shows To Put Away, then To Inspect, then To Release, then Completed.
@@ -252,7 +279,8 @@ Each alert goes to the users in its role, in the app and by email.
 - Receipt submitted.
 - Putaway to Quarantine.
 - Receipt stuck for 48 hours.
-- Inspection rejected.
+- Inspection rejected or partly rejected (Stock Manager, Purchase Manager, Purchase User), with the reason and the return/invoice action.
+- Inspection put On Hold (Quality Manager, Purchase Manager, Stock Manager), so the missing item is chased.
 - Inspection accepted.
 
 ## Reports
@@ -270,6 +298,9 @@ Run on 7 December at data level, as Administrator:
 - Issue below the minimum stock is refused.
 - Bug found and fixed: Accepted with Deviation could be submitted without a Deviation Note. It is now refused.
 
+- 7 December, multi-line receipt PR-26-00003 (pipe 100 m all accepted, flange 17 accepted / 3 rejected with deviation, fitting 5 rejected): rejected stock moved to Rejected on submit; an unanswered check and a failed check marked Accepted were both refused with clear messages; accepted stock with no bin released by Inspection Release; receipt reached Completed.
+- Bugs found and fixed: existing template rows had been typed Numeric by default (now Text, Bench Grinder BIS Certified = Boolean Yes); error messages used a text style the script sandbox blocks.
+
 Not tested yet: Create buttons and screens, role limits (Gate Keeper, Store Keeper, Quality Inspector), and the return to supplier. These need a browser and the test users' logins.
 
 ---
@@ -280,7 +311,7 @@ Not tested yet: Create buttons and screens, role limits (Gate Keeper, Store Keep
 | --- | --------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
 | 1   | Alerts are sent from a Vizibble Gmail account (about 500 a day).                                                          | Move to an SSGL sender address at go-live.                             |
 | 2   | Material Request rule covers Material Issue only. Work Order transfers and the Production approval aren't covered. | Build the approval flow and decide Work Order control. |
-| 3   | 52 of the 64 inspection items have no Quality Inspection Template, so inspectors type tests by hand.                       | SSGL to supply the test parameters, then I add templates.              |
+| 3   | Inspection templates are drafted from normal practice for pressure-equipment makers.                                     | SSGL QC to review the 18 group templates before items are imported.    |
 | 4   | erp.vizibble.in is currently the test site, so changes and test records are fine. Before go-live, a clean live site is needed. | Move the setup to a fresh site at go-live (export the customisations).  |
 | 5   | Job work returns, customer returns and shop-floor returns skip Receiving and Quarantine.                                    | Decided: design the routing together with those modules.               |
 | 6   | Returning rejected stock may be refused, because ERPNext limits a return to the original receipt.                           | Test it. If it fails, return from the Rejected warehouse.              |

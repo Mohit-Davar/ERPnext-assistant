@@ -7,7 +7,8 @@ export type Change =
   | { op: 'cancel'; doctype: string; name: string }
   | { op: 'rename'; doctype: string; name: string; new_name: string; merge?: boolean }
   | { op: 'workflow'; doctype: string; name: string; action: string }
-  | { op: 'call'; method: string; args: Record<string, unknown> };
+  | { op: 'call'; method: string; args: Record<string, unknown> }
+  | { op: 'series'; prefix: string; current: number };
 
 export interface Plan {
   tool: string;
@@ -48,6 +49,8 @@ export function describeChange(c: Change): string {
       return `WORKFLOW ACTION "${c.action}" on ${c.doctype} "${c.name}" (cannot be undone)`;
     case 'call':
       return `CALL ${c.method} (cannot be undone) with:\n${json(c.args)}`;
+    case 'series':
+      return `SET naming series counter "${c.prefix}" to ${c.current} (next number ${c.current + 1})`;
   }
 }
 

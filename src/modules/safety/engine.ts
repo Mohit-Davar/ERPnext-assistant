@@ -2,6 +2,7 @@ import type { ErpConfig } from '@/config/index.ts';
 import { S, type Pool } from '@/db/pool.ts';
 import type { FrappeClient } from '@/modules/frappe/client.ts';
 import { clearMetaCache } from '@/modules/frappe/meta.ts';
+import { getCounter, setCounter } from '@/modules/frappe/series.ts';
 import { guard } from '@/modules/safety/store.ts';
 import { describeChange, type Change } from '@/shared/change.ts';
 import { errorMessage, ToolError } from '@/shared/errors.ts';
@@ -118,6 +119,11 @@ export async function execute(f: FrappeClient, c: Change): Promise<Done> {
     case 'call':
       await f.call(c.method, c.args);
       return { inverse: null };
+    case 'series': {
+      const old = await getCounter(f, c.prefix);
+      await setCounter(f, c.prefix, c.current);
+      return { inverse: { op: 'series', prefix: c.prefix, current: old } };
+    }
   }
 }
 
@@ -168,7 +174,9 @@ export async function applyPlan(
           d.name ?? null,
         ],
       );
-      lines.push(`✓ ${c.op} ${c.op === 'call' ? c.method : `${d.doctype} "${d.name}"`}`);
+      lines.push(
+        `✓ ${c.op} ${c.op === 'call' ? c.method : c.op === 'series' ? `"${c.prefix}" = ${c.current}` : `${d.doctype} "${d.name}"`}`,
+      );
     } catch (e) {
       // Nothing applied → back to pending so the same plan can be retried.
       await db.query(`UPDATE ${S}.plans SET status = $2 WHERE id = $1`, [

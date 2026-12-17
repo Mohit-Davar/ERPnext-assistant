@@ -8,6 +8,8 @@ import createDoc from '@/modules/crud/tools/create-doc.ts';
 import deleteDoc from '@/modules/crud/tools/delete-doc.ts';
 import getDocHistory from '@/modules/crud/tools/get-doc-history.ts';
 import getDoc from '@/modules/crud/tools/get-doc.ts';
+import getSeries from '@/modules/crud/tools/get-series.ts';
+import setSeriesCounter from '@/modules/crud/tools/set-series-counter.ts';
 import getDoctypeMeta from '@/modules/crud/tools/get-doctype-meta.ts';
 import listDocs from '@/modules/crud/tools/list-docs.ts';
 import renameDoc from '@/modules/crud/tools/rename-doc.ts';
@@ -30,6 +32,7 @@ export const crudModule: Module = {
       'erp_search_link',
       'erp_run_report',
       'erp_get_doc_history',
+      'erp_get_series',
     ],
     write: [
       'erp_create_doc',
@@ -42,6 +45,7 @@ export const crudModule: Module = {
       'erp_bulk_update',
       'erp_apply_workflow',
       'erp_call_method',
+      'erp_set_series_counter',
     ],
   },
   tools: [
@@ -62,5 +66,7 @@ export const crudModule: Module = {
     bulkUpdate,
     applyWorkflow,
     callMethod,
+    getSeries,
+    setSeriesCounter,
   ],
 };
